@@ -1,3 +1,4 @@
+import bundled from '../../../../models.json';
 import { tr } from '../i18n';
 import type { FetchLike } from './types';
 import type { ModelTier } from './discover';
@@ -30,11 +31,13 @@ export interface ModelCatalog {
 
 export const CATALOG_URL = 'https://raw.githubusercontent.com/kclazzy/AI-translate/main/models.json';
 
-export const BUILTIN_FAMILIES: FamilyRule[] = [
-  { match: 'qwen3\\.5|qwen3-vl|qwen3vl', noThinking: true, coords: 'norm1000' },
-  { match: 'qwen2\\.5-?vl', noThinking: true },
-  { match: 'gemma3', coords: 'norm1000' },
-];
+function bundledCatalog(data: unknown): ModelCatalog {
+  if (!validCatalog(data)) throw new Error('Invalid bundled models.json');
+  return data;
+}
+
+export const BUILTIN_CATALOG = bundledCatalog(bundled);
+export const BUILTIN_FAMILIES = BUILTIN_CATALOG.families;
 
 let active: ModelCatalog | null = null;
 
@@ -42,9 +45,9 @@ let active: ModelCatalog | null = null;
 export function validCatalog(x: unknown): x is ModelCatalog {
   const c = x as ModelCatalog;
   if (!c || c.version !== 1 || !Array.isArray(c.tiers) || !Array.isArray(c.families) || !c.tiers.length) return false;
-  const tierOk = (t: ModelTier) => typeof t.model === 'string' && /^[\w.:\-/]+$/.test(t.model) && typeof t.vramGb === 'number' && typeof t.sizeGb === 'number' && typeof t.quality === 'string';
+  const tierOk = (t: ModelTier) => !!t && typeof t.model === 'string' && /^[\w.:\-/]+$/.test(t.model) && typeof t.vramGb === 'number' && typeof t.sizeGb === 'number' && typeof t.quality === 'string';
   const famOk = (f: FamilyRule) => {
-    if (typeof f.match !== 'string') return false;
+    if (!f || typeof f.match !== 'string') return false;
     try {
       new RegExp(f.match, 'i');
       return true;

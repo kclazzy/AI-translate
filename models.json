@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-10-09",
+ "updated": "2026-12-12",
  "tiers": [
   {
    "vramGb": 2,
@@ -43,9 +43,20 @@
    "sizeGb": 10,
    "quality": "лучшее для домашних видеокарт",
    "secondsPerPage": "10–20"
+  },
+  {
+   "vramGb": 48,
+   "model": "qwen4:35b-a3b-q4_K_M",
+   "sizeGb": 37,
+   "quality": "Не проверена",
+   "secondsPerPage": ""
   }
  ],
  "families": [
+  {
+   "match": "qwen4",
+   "noThinking": true
+  },
   {
    "match": "qwen3\\.5|qwen3-vl|qwen3vl",
    "noThinking": true,

@@ -17,7 +17,8 @@ function* walk(dir) {
   }
 }
 
-const keys = new Set();
+const catalog = JSON.parse(readFileSync(path.join(ROOT, 'models.json'), 'utf8'));
+const keys = new Set(catalog.tiers.map(tier => tier.quality));
 const lit = (n) => (n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : null);
 for (const dir of DIRS) {
   const abs = path.join(ROOT, dir);

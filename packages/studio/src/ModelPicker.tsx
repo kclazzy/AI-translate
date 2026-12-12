@@ -9,6 +9,7 @@ import {
   discoverModels,
   errorMessage,
   guessVramGb,
+  isLocalUrl,
   isOllama,
   isSameModel,
   isThinkingModel,
@@ -109,7 +110,7 @@ export function ModelPicker({ cfg, getKey, onPick, compact, hasKey }: { cfg: Pro
       {!compact && models?.length ? (
         <small className="ait-muted">
           {tr('👁 читает изображения, ✎ только текст.')}{current?.vision === false ? tr(' Эта модель не читает картинки: выберите её для перевода текста, а для чтения — модель с 👁.') : ''}
-          {isThinkingModel(cfg.model) ? tr(' Модель с размышлениями: режим размышлений отключается автоматически.') : ''}
+          {isLocalUrl(cfg.baseUrl) && cfg.noThinking !== false && isThinkingModel(cfg.model) ? tr(' Модель с размышлениями: режим размышлений отключается автоматически.') : ''}
         </small>
       ) : null}
     </div>
@@ -259,8 +260,6 @@ export function ModelCheckCard({ settings, update, getKey, compact, onOpenSettin
   );
 }
 
-const VRAM_CHOICES = [2, 4, 6, 8, 12, 16];
-
 /**
  * Local models via Ollama: pick a model for the video card, download it with progress,
  * see what is installed, switch, test and delete models.
@@ -272,6 +271,8 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
   const vram = settings.gpuVramGb ?? gpu.vramGb;
   setCatalog(settings.modelCatalog);
   const tier = tierForVram(vram);
+  const memorySizes = new Set([24, 32, ...modelTiers().map(t => t.vramGb)]);
+  if (vram) memorySizes.add(vram);
   const [status, setStatus] = useState<OllamaStatus | null>(null);
   const [upgrade, setUpgrade] = useState<string | null>(null);
   const [vision, setVision] = useState<Record<string, boolean | undefined>>({});
@@ -455,9 +456,9 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
         <label htmlFor="ait-vram">{tr('Видеопамять')}</label>
         <select id="ait-vram" className="ait-select" style={{ width: 'auto' }} value={vram ?? ''} onChange={(e) => update({ gpuVramGb: e.target.value ? Number(e.target.value) : undefined })}>
           {vram === undefined ? <option value="">{tr('не определена')}</option> : null}
-          {VRAM_CHOICES.map((v) => (
+          {[...memorySizes].sort((a, b) => a - b).map((v) => (
             <option key={v} value={v}>
-              {v === 16 ? tr('16 ГБ и больше') : tr('{0} ГБ', v)}
+              {tr('{0} ГБ', v)}
             </option>
           ))}
         </select>
@@ -529,7 +530,7 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
                 <b>{t.model}</b> {rec ? <span className="ait-badge ok">{tr('рекомендуем')}</span> : null} {isCurrent(t.model) ? <span className="ait-badge ok">{tr('✓ выбрана')}</span> : null}
                 <br />
                 <small className="ait-muted">
-                  {t.vramGb === 16 ? tr('16+ ГБ') : tr('от {0} ГБ', t.vramGb)} · {t.sizeGb}{' '}{tr('ГБ · качество:')}{' '}{t.quality} · ~{t.secondsPerPage}{' '}{tr('с/стр.')}{tooBig ? tr(' · не поместится в вашу видеокарту, будет медленно') : ''}
+                  {tr('от {0} ГБ', t.vramGb)} · {t.sizeGb}{' '}{tr('ГБ · качество:')}{' '}{tr(t.quality)}{t.secondsPerPage && ` · ~${t.secondsPerPage} ${tr('с/стр.')}`}{tooBig ? tr(' · не поместится в вашу видеокарту, будет медленно') : ''}
                 </small>
               </div>
               {inst ? (

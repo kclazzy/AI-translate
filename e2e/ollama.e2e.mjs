@@ -116,7 +116,7 @@ try {
   check('download opens the settings tab', !!tab);
   await tab.waitForFunction(() => document.body.innerText.includes('ГБ из'), { timeout: 15000 });
   const tiers = await tab.$$eval('[data-testid^="tier-"]', (els) => els.map((e) => e.getAttribute('data-testid')));
-  check('model choice for every video memory size is listed', tiers.length === 6 && tiers.includes('tier-qwen3.5:0.8b') && tiers.includes('tier-qwen3.5:9b-q8_0'), tiers.join(','));
+  check('model choice for every video memory size is listed', tiers.includes('tier-qwen4:35b-a3b-q4_K_M') && tiers.includes('tier-qwen3.5:0.8b') && tiers.includes('tier-qwen3.5:9b-q8_0'), tiers.join(','));
   await tab.screenshot({ path: join(OUT, 'ollama-progress.png') });
   check('progress is shown while downloading', true);
   await tab.waitForFunction(() => document.body.innerText.includes('Модель работает'), { timeout: 30000 });

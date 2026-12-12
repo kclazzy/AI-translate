@@ -267,6 +267,15 @@ describe('provider guides', () => {
 });
 
 describe('model recommendations and discovery', () => {
+  it('offers Qwen4 with room for images and context', async () => {
+    const { familyFor, isThinkingModel } = await import('../src');
+    expect(tierForVram(32).model).toBe('qwen3.5:9b-q8_0');
+    const { model } = tierForVram(48);
+    expect(model).toBe('qwen4:35b-a3b-q4_K_M');
+    expect(isThinkingModel(model)).toBe(true);
+    expect(familyFor(model)?.noThinking).toBe(true);
+  });
+
   it('uses only the cloud model endpoint and keeps image capabilities', async () => {
     const { discoverModels } = await import('../src');
     const urls: string[] = [];

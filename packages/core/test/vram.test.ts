@@ -45,6 +45,8 @@ describe('models.json', () => {
     const { validCatalog, MODEL_TIERS } = await import('../src');
     const c = JSON.parse(readFileSync(new URL('../../../models.json', import.meta.url), 'utf8'));
     expect(validCatalog(c)).toBe(true);
+    expect(validCatalog({ ...c, tiers: [null] })).toBe(false);
+    expect(validCatalog({ ...c, families: [null] })).toBe(false);
     expect(c.tiers.map((t: any) => t.model)).toEqual(MODEL_TIERS.map((t) => t.model));
   });
 
