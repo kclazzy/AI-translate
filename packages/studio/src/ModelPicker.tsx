@@ -1,3 +1,4 @@
+import { qwen4Profile } from './qwen4';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   browserBackend,
@@ -271,7 +272,8 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
   const vram = settings.gpuVramGb ?? gpu.vramGb;
   setCatalog(settings.modelCatalog);
   const tier = tierForVram(vram);
-  const memorySizes = new Set([24, 32, ...modelTiers().map(t => t.vramGb)]);
+  const atx = qwen4Profile(vram, gpu.name);
+  const memorySizes = new Set([10, 24, 32, ...modelTiers().map(t => t.vramGb)]);
   if (vram) memorySizes.add(vram);
   const [status, setStatus] = useState<OllamaStatus | null>(null);
   const [upgrade, setUpgrade] = useState<string | null>(null);
@@ -349,7 +351,7 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
   );
 
   /** «Есть модель лучше»: download, check, switch only if it works, then offer to delete the old one. */
-  const better = current && isOllama(current) && vram ? betterModel(current.model, modelTiers(), vram) : undefined;
+  const better = !atx && current && isOllama(current) && vram ? betterModel(current.model, modelTiers(), vram) : undefined;
   const switchTo = useCallback(
     async (model: string, old: string) => {
       setError(null);
@@ -420,6 +422,28 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
         : tr('установлено: {0}{1}', status.list.length, current && isOllama(current) ? tr(' · выбрана {0}', current.model) : '');
   const box = (children: ReactNode) => (
     <FoldPanel title={tr('Локальные модели (Ollama)')} summary={summary} defaultOpen={autoStart || !!pull} testId="local-models">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <label htmlFor="ait-vram">{tr('Видеопамять')}</label>
+        <select id="ait-vram" className="ait-select" style={{ width: 'auto' }} value={vram ?? ''} onChange={(e) => update({ gpuVramGb: e.target.value ? Number(e.target.value) : undefined })}>
+          {vram === undefined ? <option value="">{tr('не определена')}</option> : null}
+          {[...memorySizes].sort((a, b) => a - b).map((v) => (
+            <option key={v} value={v}>
+              {tr('{0} ГБ', v)}
+            </option>
+          ))}
+        </select>
+        <small className="ait-muted">{gpu.name ? tr('Определено: {0}{1}', gpu.name, gpu.vramGb ? tr(' ({0} ГБ)', gpu.vramGb) : '') : tr('Видеокарту определить не удалось — выберите объём памяти вручную.')}</small>
+      </div>
+
+      {atx ? (
+        <div className="ait-panel" data-testid="qwen4-atx">
+          <a target="_blank" rel="noreferrer" href="https://github.com/kclazzy/AI-translate#qwen4-atx">
+            Qwen4-35B-A3B ATX {atx.build} · llamAmpere ↗
+          </a>{' '}
+          <span className="ait-badge">{atx.experimental ? tr('Не проверена') : tr('рекомендуем')}</span>
+          <div className="ait-muted">RTX 30 · RAM ≥ {tr('{0} ГБ', atx.ram)} · NVMe · mmproj</div>
+        </div>
+      ) : null}
       {children}
     </FoldPanel>
   );
@@ -452,19 +476,6 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
 
   return box(
     <>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label htmlFor="ait-vram">{tr('Видеопамять')}</label>
-        <select id="ait-vram" className="ait-select" style={{ width: 'auto' }} value={vram ?? ''} onChange={(e) => update({ gpuVramGb: e.target.value ? Number(e.target.value) : undefined })}>
-          {vram === undefined ? <option value="">{tr('не определена')}</option> : null}
-          {[...memorySizes].sort((a, b) => a - b).map((v) => (
-            <option key={v} value={v}>
-              {tr('{0} ГБ', v)}
-            </option>
-          ))}
-        </select>
-        <small className="ait-muted">{gpu.name ? tr('Определено: {0}{1}', gpu.name, gpu.vramGb ? tr(' ({0} ГБ)', gpu.vramGb) : '') : tr('Видеокарту определить не удалось — выберите объём памяти вручную.')}</small>
-      </div>
-
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <label htmlFor="ait-keep">{tr('Держать модель в видеопамяти после перевода')}</label>
         <select id="ait-keep" className="ait-select" style={{ width: 'auto' }} value={settings.gpuKeepAliveMin ?? DEFAULT_KEEP_ALIVE_MIN} onChange={(e) => update({ gpuKeepAliveMin: Number(e.target.value) })}>
@@ -521,7 +532,7 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
 
       <div style={{ display: 'grid', gap: 6 }}>
         {modelTiers().map((t) => {
-          const rec = t.model === tier.model;
+          const rec = !atx && t.model === tier.model;
           const tooBig = vram !== undefined && t.vramGb > vram;
           const inst = has(t.model);
           return (
@@ -564,7 +575,7 @@ export function LocalModels({ settings, update, getKey, autoStart }: { settings:
           <b>{tr('Установлено (')}{installed.length})</b>
           <button className="ait-btn small" onClick={() => void refresh()} title={tr('Обновить список')}>⟳</button>
         </span>
-        {installed.length === 0 ? <small className="ait-muted">{tr('Пока ни одной модели. Нажмите «Скачать» у рекомендуемой.')}</small> : null}
+        {!atx && installed.length === 0 ? <small className="ait-muted">{tr('Пока ни одной модели. Нажмите «Скачать» у рекомендуемой.')}</small> : null}
         {installed.map((m) => {
           const check = settings.modelChecks?.[modelCheckKey({ baseUrl: cfg.baseUrl, model: m.name })];
           const key = modelCheckKey({ baseUrl: cfg.baseUrl, model: m.name });

@@ -20,7 +20,7 @@
 </ol>
 <h2>2. Выбрать модель</h2>
 <p>В настройках расширения выберите модель, которая понимает изображения: локальную (Ollama, LM Studio) или облачную по ключу (Gemini, Claude, OpenAI, OpenRouter).</p>
-<p>Для Qwen4 в облаке выберите OpenRouter и <code>qwen/qwen4-35b-a3b</code>. Для локальной установки Qwen4 рекомендуем от 48 ГБ видеопамяти. При 12 ГБ подойдёт <code>ollama pull qwen3.5:9b-q4_K_M</code>.</p>
+<p>Для Qwen4 в облаке выберите OpenRouter и <code>qwen/qwen4-35b-a3b</code>. Для RTX 30 с 8, 10 или 12 ГБ выберите <a href="https://github.com/kclazzy/AI-translate#qwen4-atx">сжатую Qwen4 ATX для llamAmpere</a>. Для 6 ГБ этот вариант экспериментальный. Команда Ollama ниже рассчитана на видеокарты от 48 ГБ.</p>
 <pre>ollama pull qwen4:35b-a3b-q4_K_M
 # чтобы расширение могло обращаться к Ollama:
 setx OLLAMA_ORIGINS "chrome-extension://*,moz-extension://*"</pre>
