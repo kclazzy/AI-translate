@@ -1,3 +1,4 @@
+import { isLocalUrl } from './privacy';
 import { activeCatalog } from './catalog';
 import { httpError, joinUrl, safeFetch } from './http';
 import type { FetchLike, ProviderConfig } from './types';
@@ -12,15 +13,6 @@ export interface DiscoveredModel {
   loaded?: boolean;
   /** Approximate size on disk, bytes (Ollama). */
   size?: number;
-}
-
-function origin(baseUrl: string): string {
-  try {
-    const u = new URL(baseUrl);
-    return `${u.protocol}//${u.host}`;
-  } catch {
-    return baseUrl.replace(/\/v1\/?$/, '');
-  }
 }
 
 async function getJson(fetchImpl: FetchLike, url: string, init: RequestInit, label: string): Promise<unknown | null> {
@@ -39,13 +31,13 @@ async function getJson(fetchImpl: FetchLike, url: string, init: RequestInit, lab
  * otherwise the plain OpenAI-compatible /v1/models list.
  */
 export async function discoverModels(cfg: Pick<ProviderConfig, 'baseUrl' | 'apiKey' | 'label' | 'kind'>, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<DiscoveredModel[]> {
-  const root = origin(cfg.baseUrl);
   const headers: Record<string, string> = {};
   if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
 
-  if (cfg.kind === 'openai-compatible') {
+  if (cfg.kind === 'openai-compatible' && isLocalUrl(cfg.baseUrl)) {
+    const root = ollamaUrl(cfg.baseUrl, 'api');
     // LM Studio native REST API
-    const lm = (await getJson(fetchImpl, `${root}/api/v0/models`, { headers }, cfg.label)) as { data?: { id: string; type?: string; state?: string }[] } | null;
+    const lm = (await getJson(fetchImpl, `${root}/v0/models`, { headers }, cfg.label)) as { data?: { id: string; type?: string; state?: string }[] } | null;
     if (lm?.data?.length && lm.data.some((m) => m.type)) {
       return lm.data
         .filter((m) => m.type !== 'embeddings')
@@ -53,11 +45,11 @@ export async function discoverModels(cfg: Pick<ProviderConfig, 'baseUrl' | 'apiK
         .sort((a, b) => Number(b.loaded) - Number(a.loaded) || Number(b.vision) - Number(a.vision));
     }
     // Ollama native API
-    const ol = (await getJson(fetchImpl, `${root}/api/tags`, {}, cfg.label)) as { models?: { name: string; size?: number }[] } | null;
+    const ol = (await getJson(fetchImpl, `${root}/tags`, {}, cfg.label)) as { models?: { name: string; size?: number }[] } | null;
     if (ol?.models) {
       const out: DiscoveredModel[] = [];
       for (const m of ol.models.slice(0, 60)) {
-        const show = (await getJson(fetchImpl, `${root}/api/show`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m.name }) }, cfg.label)) as { capabilities?: string[]; projector_info?: unknown } | null;
+        const show = (await getJson(fetchImpl, `${root}/show`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m.name }) }, cfg.label)) as { capabilities?: string[]; projector_info?: unknown } | null;
         const caps = show?.capabilities;
         out.push({ id: m.name, size: m.size, vision: caps ? caps.includes('vision') : show?.projector_info ? true : undefined });
       }
@@ -68,8 +60,8 @@ export async function discoverModels(cfg: Pick<ProviderConfig, 'baseUrl' | 'apiK
   // Generic OpenAI-compatible list (also the error path that explains what is wrong).
   const res = await safeFetch(fetchImpl, joinUrl(cfg.baseUrl, 'models'), { headers }, cfg.label);
   if (!res.ok) throw await httpError(res, cfg.label, cfg.baseUrl);
-  const json = (await res.json()) as { data?: { id: string }[] };
-  return (json.data ?? []).map((m) => ({ id: m.id }));
+  const json = (await res.json()) as { data?: { id: string; architecture?: { input_modalities?: string[] } }[] };
+  return (json.data ?? []).map((m) => ({ id: m.id, vision: m.architecture?.input_modalities?.includes('image') }));
 }
 
 /** Models that think before answering (Qwen3 family, DeepSeek-R1, QwQ…). */
@@ -142,10 +134,9 @@ function sameModel(a: string, b: string): boolean {
 
 /** Is Ollama reachable and does it have `model`? */
 export async function ollamaStatus(baseUrl: string, model: string, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<OllamaStatus> {
-  const root = origin(baseUrl);
   let res: Response;
   try {
-    res = await fetchImpl(`${root}/api/tags`, {});
+    res = await fetchImpl(ollamaUrl(baseUrl, 'api/tags'), {});
   } catch (e) {
     return { state: 'offline', detail: (e as Error)?.message ?? String(e) };
   }
@@ -163,8 +154,7 @@ export function isSameModel(a: string, b: string): boolean {
 
 /** Remove a model from Ollama (frees disk space). */
 export async function ollamaDelete(baseUrl: string, model: string, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<void> {
-  const root = origin(baseUrl);
-  const res = await safeFetch(fetchImpl, `${root}/api/delete`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model }) }, 'Ollama');
+  const res = await safeFetch(fetchImpl, ollamaUrl(baseUrl, 'api/delete'), { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model }) }, 'Ollama');
   if (!res.ok && res.status !== 404) throw await httpError(res, 'Ollama', baseUrl, model);
 }
 
@@ -176,8 +166,7 @@ export interface PullProgress {
 
 /** Download a model through Ollama's API, reporting progress from its NDJSON stream. */
 export async function ollamaPull(baseUrl: string, model: string, onProgress: (p: PullProgress) => void, signal?: AbortSignal, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<void> {
-  const root = origin(baseUrl);
-  const res = await safeFetch(fetchImpl, `${root}/api/pull`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, stream: true }), signal }, 'Ollama');
+  const res = await safeFetch(fetchImpl, ollamaUrl(baseUrl, 'api/pull'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, stream: true }), signal }, 'Ollama');
   if (!res.ok) throw await httpError(res, 'Ollama', baseUrl, model);
   if (!res.body) throw new Error('Ollama returned no progress stream');
   const reader = res.body.getReader();
@@ -224,7 +213,7 @@ export function gpuShare(m: LoadedModel): number {
 /** Models Ollama currently holds in memory (GET /api/ps). Empty when Ollama is not running. */
 export async function ollamaLoaded(baseUrl: string, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<LoadedModel[]> {
   try {
-    const res = await fetchImpl(`${origin(baseUrl)}/api/ps`, {});
+    const res = await fetchImpl(ollamaUrl(baseUrl, 'api/ps'), {});
     if (!res.ok) return [];
     const j = (await res.json()) as { models?: { name?: string; model?: string; size_vram?: number; size?: number }[] };
     return (j.models ?? []).map((m) => ({ name: m.name ?? m.model ?? '', sizeVram: m.size_vram ?? 0, size: m.size ?? m.size_vram ?? 0 }));
@@ -238,7 +227,7 @@ export async function ollamaUnloadAll(baseUrl: string, fetchImpl: FetchLike = (u
   const loaded = await ollamaLoaded(baseUrl, fetchImpl);
   await Promise.all(
     loaded.map((m) =>
-      fetchImpl(`${origin(baseUrl)}/api/generate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m.name, keep_alive: 0 }) }).catch(() => undefined),
+      fetchImpl(ollamaUrl(baseUrl, 'api/generate'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m.name, keep_alive: 0 }) }).catch(() => undefined),
     ),
   );
   return loaded.map((m) => m.name);

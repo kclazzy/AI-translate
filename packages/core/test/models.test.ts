@@ -265,3 +265,29 @@ describe('provider guides', () => {
     }
   });
 });
+
+describe('model recommendations and discovery', () => {
+  it('uses only the cloud model endpoint and keeps image capabilities', async () => {
+    const { discoverModels } = await import('../src');
+    const urls: string[] = [];
+    const models = await discoverModels(configFromPreset('openrouter', 'r'), async (url) => {
+      urls.push(url);
+      return jsonResponse({ data: [
+        { id: 'qwen/qwen4-35b-a3b', architecture: { input_modalities: ['text', 'image'] } },
+        { id: 'text', architecture: { input_modalities: ['text'] } },
+        { id: 'unknown' },
+      ] });
+    });
+    expect(urls).toEqual(['https://openrouter.ai/api/v1/models']);
+    expect(models.map(m => m.vision)).toEqual([true, false, undefined]);
+  });
+
+  it('keeps the configured Ollama path when managing local models', async () => {
+    let url = '';
+    await ollamaDelete('http://localhost:11434/team/v1/', 'test', async (u) => {
+      url = u;
+      return jsonResponse({});
+    });
+    expect(url).toBe('http://localhost:11434/team/api/delete');
+  });
+});
