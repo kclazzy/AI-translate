@@ -20,7 +20,8 @@
 </ol>
 <h2>2. Выбрать модель</h2>
 <p>В настройках расширения выберите модель, которая понимает изображения: локальную (Ollama, LM Studio) или облачную по ключу (Gemini, Claude, OpenAI, OpenRouter).</p>
-<pre>ollama pull qwen2.5vl:7b
+<p>Для Qwen4 в облаке выберите OpenRouter и <code>qwen/qwen4-35b-a3b</code>. Для локальной установки Qwen4 рекомендуем от 48 ГБ видеопамяти. При 12 ГБ подойдёт <code>ollama pull qwen3.5:9b-q4_K_M</code>.</p>
+<pre>ollama pull qwen4:35b-a3b-q4_K_M
 # чтобы расширение могло обращаться к Ollama:
 setx OLLAMA_ORIGINS "chrome-extension://*,moz-extension://*"</pre>
 <h2>3. Локальный движок (по желанию)</h2>
