@@ -19,6 +19,8 @@ describe('model tiers', () => {
     expect(guessVramGb('ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 (0x00002F04) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(12);
     expect(guessVramGb('ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Direct3D11)')).toBe(16);
     expect(guessVramGb('NVIDIA GeForce GTX 1650')).toBe(4);
+    expect(guessVramGb('NVIDIA GeForce RTX 3060 Laptop GPU')).toBe(6);
+    expect(guessVramGb('NVIDIA GeForce RTX 3080 Ti')).toBe(12);
     expect(guessVramGb('Intel(R) UHD Graphics 620')).toBe(2);
     expect(guessVramGb('Some Unknown GPU')).toBeUndefined();
   });

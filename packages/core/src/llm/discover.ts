@@ -100,6 +100,7 @@ export function guessVramGb(gpuName: string): number | undefined {
   const table: [RegExp, number][] = [
     [/rtx\s*5090/, 32], [/rtx\s*5080/, 16], [/rtx\s*5070\s*ti/, 16], [/rtx\s*5070/, 12], [/rtx\s*5060\s*ti/, 16], [/rtx\s*5060/, 8], [/rtx\s*5050/, 8],
     [/rtx\s*4090/, 24], [/rtx\s*4080/, 16], [/rtx\s*4070\s*ti\s*super/, 16], [/rtx\s*4070/, 12], [/rtx\s*4060\s*ti/, 8], [/rtx\s*4060/, 8],
+    [/rtx\s*3060\s*laptop/, 6], [/rtx\s*3080\s*ti\s*laptop/, 16], [/rtx\s*3080\s*ti/, 12],
     [/rtx\s*3090/, 24], [/rtx\s*3080/, 10], [/rtx\s*3070/, 8], [/rtx\s*3060\s*ti/, 8], [/rtx\s*3060/, 12], [/rtx\s*3050/, 8],
     [/rtx\s*2080/, 8], [/rtx\s*2070/, 8], [/rtx\s*2060/, 6], [/gtx\s*1660/, 6], [/gtx\s*1650/, 4], [/gtx\s*1080/, 8], [/gtx\s*1070/, 8], [/gtx\s*1060/, 6], [/gtx\s*1050/, 2],
     [/rx\s*9070/, 16], [/rx\s*7900/, 20], [/rx\s*7800/, 16], [/rx\s*7700/, 12], [/rx\s*7600/, 8], [/rx\s*6700/, 12], [/rx\s*6600/, 8], [/rx\s*580|rx\s*570/, 8],
