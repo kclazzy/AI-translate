@@ -89,7 +89,7 @@ const platform: StudioPlatform = {
   loadSettings,
   saveSettings,
   saveFile,
-  version: '1.1.61',
+  version: '1.1.62',
   installUpdate,
 };
 
