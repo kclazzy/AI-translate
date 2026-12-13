@@ -31,7 +31,7 @@ async function write(zip, name) {
 }
 
 function mobileSource(zip, prefix, platform) {
-  for (const f of ['package.json', 'pnpm-lock.yaml', 'tsconfig.base.json', 'LICENSE']) zip.file(`${prefix}/${f}`, readFileSync(join(ROOT, f)));
+  for (const f of ['package.json', 'models.json', 'pnpm-lock.yaml', 'tsconfig.base.json', 'LICENSE']) zip.file(`${prefix}/${f}`, readFileSync(join(ROOT, f)));
   zip.file(`${prefix}/pnpm-workspace.yaml`, 'packages:\n  - "packages/*"\n  - "apps/mobile"\nonlyBuiltDependencies:\n  - esbuild\n');
   addDir(zip, join(ROOT, 'packages/core'), `${prefix}/packages/core`, new Set(['test']));
   addDir(zip, join(ROOT, 'packages/studio'), `${prefix}/packages/studio`);
@@ -56,6 +56,8 @@ function mobileSource(zip, prefix, platform) {
    extension-firefox/manifest.json.
 
 2. МОДЕЛЬ
+   Qwen4 для RTX 30 с 8–12 ГБ: https://github.com/kclazzy/AI-translate#qwen4-atx
+   Для 6 ГБ вариант экспериментальный. В OpenRouter выберите qwen/qwen4-35b-a3b.
    Локально: установите Ollama (https://ollama.com/download), откройте настройки расширения →
    «Локальные модели»: видеокарта определится сама, нажмите «Скачать» у рекомендуемой модели,
    затем «Проверить модель» — увидите, что она прочитала и за сколько секунд.
